@@ -49,23 +49,28 @@
       <div class="colonnes">
         <div>
           <ul class="dense">
-            <li>La mémoire est une immense suite d'<strong>octets</strong> numérotés : ce numéro est l'<strong>adresse</strong></li>
+            <li>La mémoire est une immense suite de <strong>cases d'un octet</strong>, numérotées : ce numéro est l'<strong>adresse</strong></li>
             <li>Une adresse se note en hexadécimal : <code>0x402000</code></li>
             <li>Une valeur de plusieurs octets occupe des adresses consécutives, en <strong>petit-boutisme</strong></li>
-            <li>Une <strong>étiquette</strong> (<code>grades</code>, <code>msg</code>) n'est qu'un nom donné à une adresse</li>
+            <li>Une <strong>étiquette</strong> (<code>grade</code>, <code>total</code>) n'est qu'un nom donné à une adresse</li>
           </ul>
         </div>
         <div>
+          <pre class="compact" data-titre="extrait" data-extrait><code class="language-x86asm" data-trim>
+grade db 14     ; une note sur 20
+total dq 1000   ; un total de points
+</code></pre>
           <table class="indices">
             <tr><th>Adresse</th><td>0x402000</td><td>…01</td><td>…02</td><td>…03</td><td>…04</td></tr>
             <tr class="car"><th>Octet</th><td>0E</td><td>E8</td><td>03</td><td>00</td><td>00</td></tr>
           </table>
-          <p class="petit">Ici, l'octet <code>grade</code> vaut 14 (<code>0x0E</code>) et le qword <code>total</code> commence à <code>0x402001</code> : <code>E8 03 00 …</code> se lit <code>0x3E8</code> = 1000.</p>
+          <p class="petit">La case <code>0x402000</code> contient la note, 14 (<code>0x0E</code>). Le total occupe les 8 cases suivantes : <code>E8 03 00 …</code> se lit <code>0x3E8</code> = 1000.</p>
         </div>
       </div>
       <div class="encadre marine" style="margin-top: 10px;">
-        Un <strong>pointeur</strong>, en C, n'est rien d'autre qu'une variable qui contient une adresse. En assembleur, tout registre peut jouer ce rôle.
+        Image : une rue de boîtes aux lettres. L'<strong>adresse</strong> est le numéro de la boîte, l'<strong>octet</strong> est ce qu'elle contient, l'<strong>étiquette</strong> est le nom écrit dessus.
       </div>
+      <p class="petit muet">💡 Un <strong>pointeur</strong>, en C, est une variable qui contient une adresse. En assembleur, tout registre peut jouer ce rôle.</p>
     </div>
   </section>
 
@@ -100,7 +105,8 @@
             <tr><td>tas</td><td>la mémoire demandée pendant l'exécution (<code>malloc</code> en C)</td></tr>
             <tr><td>pile</td><td>les adresses de retour, les variables locales, les sauvegardes de registres</td></tr>
           </table>
-          <p class="petit muet">💡 Chaque processus a son propre <strong>espace d'adressage</strong> : ses adresses sont virtuelles et le système les traduit en adresses physiques. Deux programmes peuvent utiliser la même adresse sans se gêner.</p>
+          <p class="petit muet">💡 Rappel : en C, <code>malloc(n)</code> (<em>memory allocation</em>) réserve <code>n</code> octets dans le tas pendant l'exécution et renvoie leur adresse ; <code>free</code> les rend.</p>
+          <p class="petit muet">💡 Chaque processus a son propre <strong>espace d'adressage</strong> : ses adresses sont virtuelles et le système les traduit en adresses physiques.</p>
         </div>
       </div>
     </div>
@@ -114,39 +120,39 @@
     <div class="corps">
       <div class="colonnes code-texte">
         <pre class="micro" data-titre="memory.asm" data-code="16"><code class="language-x86asm" data-trim>
-; memory.asm : lire et écrire en mémoire
+; memory.asm : un bonus de 2 points
 section .data
-    grade   db 14               ; un octet initialisé
-    total   dq 1000             ; huit octets initialisés
+    grade   db 14               ; la note de Manon, sur 20
+    total   dq 1000             ; total des points
 
 section .bss
-    copy    resb 1              ; un octet réservé
+    final   resb 1              ; la note finale, calculée plus tard
 
 section .text
     global _start
 
 _start:
-    mov al, [grade]             ; lit l'octet en grade
-    add al, 2
-    mov [copy], al              ; écrit 16 à l'adresse copy
-    add qword [total], 5        ; total = 1005, en mémoire
+    mov al, [grade]             ; al = 14, lu en mémoire
+    add al, 2                   ; bonus : al = 16
+    mov [final], al             ; range 16 à l'adresse final
+    add qword [total], 2        ; total = 1002, en mémoire
 
-    movzx rdi, byte [copy]      ; code de retour = 16
+    movzx rdi, byte [final]     ; code de retour = 16
     mov rax, 60
     syscall
 </code></pre>
         <div class="dense">
           <ul>
             <li><code>grade</code> vaut une <strong>adresse</strong> ; <code>[grade]</code> désigne la <strong>case mémoire</strong> à cette adresse</li>
-            <li><code>resb 1</code> réserve un octet (<code>resq 4</code> : quatre qwords)</li>
-            <li>Quand rien n'indique la taille, on la précise : <code>byte</code>, <code>word</code>, <code>dword</code>, <code>qword</code></li>
-            <li><code>movzx</code> copie une petite valeur dans un grand registre en complétant par des zéros</li>
+            <li><code>.bss</code> réserve la place d'une valeur <strong>inconnue au lancement</strong> (un résultat, une saisie) : <code>resb 1</code> réserve un octet</li>
+            <li>Un registre fixe la taille de l'opération (<code>al</code> : 1 octet). Entre une case mémoire et un nombre, on la précise : <code>byte</code>, <code>word</code>, <code>dword</code>, <code>qword</code></li>
+            <li><code>movzx</code> lit 1 octet et complète <code>rdi</code> par des zéros. <code>mov rdi, [final]</code> lirait 8 octets</li>
           </ul>
         </div>
       </div>
     </div>
     <aside class="notes">
-      add [total], 5 seul est refusé par NASM : il ne sait pas combien d'octets modifier. D'où qword.
+      add [total], 2 seul est refusé par NASM : il ne sait pas combien d'octets modifier. D'où qword. movzx = move with zero extension.
     </aside>
   </section>
 
@@ -167,9 +173,8 @@ _start:
         <tr><th>Écriture</th><th>Adresse lue</th><th>Usage typique</th></tr>
         <tr><td><code>[grade]</code></td><td>l'adresse de l'étiquette</td><td>une variable</td></tr>
         <tr><td><code>[rsi]</code></td><td>l'adresse contenue dans <code>rsi</code></td><td>un pointeur</td></tr>
-        <tr><td><code>[rsi + 3]</code></td><td><code>rsi</code> + 3</td><td>le 4<sup>e</sup> octet d'une chaîne</td></tr>
-        <tr><td><code>[grades + rcx*8]</code></td><td><code>grades</code> + 8 × <code>rcx</code></td><td>l'élément n° <code>rcx</code> d'un tableau de qwords</td></tr>
-        <tr><td><code>[rsp + 8]</code></td><td>8 octets au-dessus du sommet de pile</td><td>une valeur rangée sur la pile</td></tr>
+        <tr><td><code>[rsi + 3]</code></td><td><code>rsi</code> + 3</td><td>le 4<sup>e</sup> octet d'une chaîne. Même forme avec tout registre : <code>[rsp + 8]</code> lit sur la pile</td></tr>
+        <tr><td><code>[grades + rcx*8]</code></td><td><code>grades</code> + 8 × <code>rcx</code></td><td>l'élément n° <code>rcx</code> d'un tableau de qwords. Si <code>rcx</code> = 2 : <code>grades</code> + 16, le 3<sup>e</sup> élément</td></tr>
       </table>
       <div class="colonnes" style="margin-top: 14px;">
         <div class="encadre"><code>mov rax, [rsi]</code> <strong>lit</strong> la mémoire à l'adresse <code>rsi</code>.</div>
@@ -197,7 +202,7 @@ grades dq 12, 15, 9, 17, 14
         <div>
           <ul class="dense">
             <li>Adresse de l'élément <code>i</code> : <code>grades + i × taille</code></li>
-            <li>Avec <code>dq</code>, la taille est 8 : <code>[grades + rcx*8]</code></li>
+            <li>Avec <code>dq</code> (<em>quadword</em>), chaque valeur occupe 8 octets, soit 64 bits : <code>[grades + rcx*8]</code>. Les 5 notes occupent 40 octets</li>
             <li>Avec <code>db</code>, la taille est 1 : <code>[grades + rcx]</code></li>
           </ul>
           <div class="encadre marine">
@@ -205,7 +210,7 @@ grades dq 12, 15, 9, 17, 14
           </div>
         </div>
       </div>
-      <p class="petit muet">💡 Ce manque de contrôle est à l'origine des <strong>dépassements de tampon</strong> (<em>buffer overflow</em>), l'une des failles de sécurité les plus exploitées : écrire au-delà d'un tableau écrase ce qui le suit.</p>
+      <p class="petit muet">💡 Ce manque de contrôle est à l'origine des <strong>dépassements de tampon</strong> (<em>buffer overflow</em>), l'une des failles de sécurité les plus exploitées : écrire au-delà d'un tableau écrase ce qui le suit. Pour creuser : <a href="https://fr.wikipedia.org/wiki/D%C3%A9passement_de_tampon" target="_blank">dépassement de tampon sur Wikipédia</a>.</p>
     </div>
   </section>
 
@@ -240,7 +245,7 @@ grades dq 12, 15, 9, 17, 14
             <tr><td><code>a &gt; b</code></td><td><code>jg</code></td><td><code>ja</code></td></tr>
             <tr><td><code>a &gt;= b</code></td><td><code>jge</code></td><td><code>jae</code></td></tr>
           </table>
-          <p class="petit muet">💡 l = <em>less</em>, g = <em>greater</em> (signé) ; b = <em>below</em>, a = <em>above</em> (non signé) ; e = <em>equal</em>.</p>
+          <p class="petit muet">💡 l = <em>less</em>, g = <em>greater</em> (signé) ; b = <em>below</em>, a = <em>above</em> (non signé) ; e = <em>equal</em>. <code>cmp</code> met à jour <strong>tous</strong> les indicateurs ; chaque saut n'en lit que certains : CF (et ZF) pour les sauts non signés, SF et OF pour les sauts signés.</p>
         </div>
       </div>
     </div>
@@ -278,20 +283,20 @@ display:
     mov rdi, 1
     syscall
     mov rax, 60
-    xor rdi, rdi
+    mov rdi, 0
     syscall
 </code></pre>
         <div class="dense">
           <pre class="compact" data-titre="en pseudo-code" data-extrait><code class="language-plaintext" data-trim>
-SI average < 10 ALORS
-    message ← "Ajourné"
-SINON
+SI average >= 10 ALORS
     message ← "Admis"
+SINON
+    message ← "Ajourné"
 FIN SI
 AFFICHER message
 </code></pre>
           <ul>
-            <li>Le saut conditionnel teste la condition <strong>inverse</strong> pour sauter au bloc « sinon »</li>
+            <li>Le saut teste la condition <strong>inverse</strong> (<code>jl</code> : moins de 10) pour sauter au bloc « sinon ». Le bloc « alors » suit directement, dans l'ordre du pseudo-code</li>
             <li>Sans le <code>jmp display</code>, le bloc « Admis » continuerait dans le bloc « Ajourné »</li>
           </ul>
         </div>
@@ -306,15 +311,15 @@ AFFICHER message
         <pre class="micro" data-titre="sum.asm" data-code="67"><code class="language-x86asm" data-trim>
 ; sum.asm : additionne les notes d'un tableau
 section .data
-    grades  dq 12, 15, 9, 17, 14    ; 5 qwords
+    grades  dq 12, 15, 9, 17, 14    ; 5 qwords de 8 octets
     count   equ 5
 
 section .text
     global _start
 
 _start:
-    xor rax, rax                ; rax = somme
-    xor rcx, rcx                ; rcx = indice
+    mov rax, 0                  ; rax = somme
+    mov rcx, 0                  ; rcx = indice
 next:
     add rax, [grades + rcx*8]   ; élément n° rcx
     inc rcx
@@ -337,7 +342,7 @@ TANT QUE i < 5
           <ul>
             <li>Une boucle est un <strong>saut vers l'arrière</strong></li>
             <li>Ici, le test est en bas : le corps s'exécute au moins une fois</li>
-            <li><code>count equ 5</code> est une <strong>constante</strong> : elle n'occupe aucune place en mémoire</li>
+            <li><code>count equ 5</code> : NASM remplace <code>count</code> par 5 en assemblant. Rien n'est rangé en mémoire</li>
           </ul>
         </div>
       </div>
@@ -356,8 +361,8 @@ section .text
     global _start
 
 _start:
-    xor rdi, rdi
-    xor rcx, rcx
+    mov rdi, 0
+    mov rcx, 0
 again:
     movzx rax, byte [values + rcx]
     cmp al, 5
@@ -396,7 +401,7 @@ skip:
   <section>
     <h2>La pile</h2>
     <div class="corps">
-      <div class="colonnes code-texte">
+      <div class="colonnes code-texte" style="grid-template-columns: 1fr 1fr;">
         <pre class="micro" data-titre="stack.asm" data-code="21"><code class="language-x86asm" data-trim>
 ; stack.asm : push et pop sur la pile
 section .text
@@ -404,23 +409,24 @@ section .text
 
 _start:
     mov rax, 1
-    mov rbx, 2
+    mov rbx, 2          ; rbx : un registre libre
     push rax            ; la pile contient 1
     push rbx            ; 1 puis 2 au sommet
     pop rax             ; rax = 2 (dernier entré)
     pop rbx             ; rbx = 1
 
-    imul rdi, rax, 10   ; rdi = 20
+    mov rdi, rax
+    imul rdi, 10        ; rdi = 20
     add rdi, rbx        ; rdi = 21
     mov rax, 60
     syscall
 </code></pre>
         <div class="dense">
           <ul>
-            <li>La <strong>pile</strong> est une zone de mémoire gérée en « dernier entré, premier sorti », comme une pile d'assiettes</li>
-            <li><code>rsp</code> contient l'adresse du <strong>sommet</strong></li>
-            <li><code>push rax</code> : <code>rsp</code> diminue de 8, puis <code>rax</code> est écrit à l'adresse <code>rsp</code></li>
-            <li><code>pop rax</code> : la valeur au sommet est lue dans <code>rax</code>, puis <code>rsp</code> augmente de 8</li>
+            <li>La <strong>pile</strong> garde une valeur <strong>le temps de faire autre chose</strong> (sauver un registre, retenir où revenir après une fonction) : dernier entré, premier sorti</li>
+            <li><code>rsp</code> (<em>stack pointer</em>, pointeur de pile) contient l'adresse du <strong>sommet</strong></li>
+            <li><code>push rax</code> : <code>rsp</code> diminue de 8 octets (un registre), puis <code>rax</code> est écrit au sommet</li>
+            <li><code>pop rax</code> : le sommet est lu dans <code>rax</code>, puis <code>rsp</code> augmente de 8</li>
           </ul>
           <div class="encadre marine">La pile grandit vers les <strong>adresses basses</strong>. Chaque <code>push</code> doit avoir son <code>pop</code>.</div>
         </div>
@@ -461,9 +467,6 @@ _start:
             <li><code>ret</code> <strong>dépile</strong> cette adresse dans <code>rip</code> : l'exécution reprend après le <code>call</code></li>
             <li>Une même fonction peut ainsi être appelée depuis plusieurs endroits</li>
           </ul>
-          <div class="encadre marine">
-            L'adresse de retour est rangée <strong>sur la pile</strong>, juste à côté des variables locales. Un dépassement de tampon qui l'écrase permet de choisir où <code>ret</code> va sauter.
-          </div>
         </div>
       </div>
     </div>
@@ -475,7 +478,7 @@ _start:
   <section>
     <h2>La convention d'appel</h2>
     <div class="corps">
-      <p>Pour que des fonctions écrites par des personnes différentes (ou par un compilateur C) fonctionnent ensemble, Linux suit la convention <strong>System V AMD64</strong>.</p>
+      <p>Pour que des fonctions écrites par des personnes différentes (ou par un compilateur C) fonctionnent ensemble, Linux suit la convention <a href="https://en.wikipedia.org/wiki/X86_calling_conventions#System_V_AMD64_ABI" target="_blank"><strong>System V AMD64</strong></a>.</p>
       <table class="serre">
         <tr><th>Rôle</th><th>Registres</th></tr>
         <tr><td>Arguments 1 à 6</td><td><code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code> (les suivants sur la pile)</td></tr>
@@ -483,10 +486,7 @@ _start:
         <tr><td>Peuvent être modifiés par la fonction</td><td><code>rax</code>, <code>rcx</code>, <code>rdx</code>, <code>rsi</code>, <code>rdi</code>, <code>r8</code> à <code>r11</code></td></tr>
         <tr><td>Doivent être <strong>préservés</strong> par la fonction</td><td><code>rbx</code>, <code>rbp</code>, <code>r12</code> à <code>r15</code> (et <code>rsp</code>)</td></tr>
       </table>
-      <div class="colonnes" style="margin-top: 14px;">
-        <div class="encadre">Une fonction qui utilise <code>rbx</code> le sauvegarde d'abord : <code>push rbx</code> au début, <code>pop rbx</code> avant <code>ret</code>.</div>
-        <div class="encadre">Les appels système utilisent presque les mêmes registres, mais <code>r10</code> remplace <code>rcx</code>.</div>
-      </div>
+      <div class="encadre" style="margin-top: 14px;">Une fonction qui utilise <code>rbx</code> le sauvegarde d'abord : <code>push rbx</code> au début, <code>pop rbx</code> avant <code>ret</code>.</div>
     </div>
   </section>
 
@@ -506,8 +506,8 @@ _start:
         <div>
           <ul class="dense">
             <li>Le processeur a plusieurs <strong>niveaux de privilège</strong>. Nos programmes tournent en <strong>mode utilisateur</strong> : ils n'ont pas accès directement au matériel</li>
-            <li>Le <strong>noyau</strong> du système tourne en <strong>mode noyau</strong> : il gère la mémoire, les fichiers, l'écran, le réseau</li>
-            <li>L'instruction <code>syscall</code> fait passer le processeur en mode noyau, à une adresse fixée par le noyau, puis <code>sysret</code> le ramène dans le programme</li>
+            <li>Le <strong>noyau</strong> (<em>kernel</em>) est le cœur du système d'exploitation : un programme toujours en mémoire, qui tourne en <strong>mode noyau</strong> et gère la mémoire, les fichiers, l'écran, le réseau. Linux est un noyau</li>
+            <li>L'instruction <code>syscall</code> fait passer le processeur en mode noyau, à une adresse fixée par le noyau. Une fois le service rendu, le noyau exécute <code>sysret</code>, qui ramène le processeur dans le programme : nos programmes ne l'écrivent jamais</li>
           </ul>
         </div>
         <div>
@@ -521,25 +521,24 @@ _start:
           <p class="petit" style="margin-top: 14px;">Le noyau <strong>vérifie</strong> chaque demande : un programme ne peut pas écrire dans un fichier protégé ou lire la mémoire d'un autre programme.</p>
         </div>
       </div>
-      <p class="petit muet">En x86 32 bits, on passait par l'interruption logicielle <code>int 0x80</code>, avec d'autres numéros d'appels. On la rencontre encore dans de vieux tutoriels : ne la mélangez pas avec <code>syscall</code>.</p>
     </div>
   </section>
 
   <section>
     <h2>Les interruptions</h2>
     <div class="corps">
-      <p>Une <strong>interruption</strong> suspend le programme en cours pour faire exécuter au processeur une routine du noyau, puis le reprend.</p>
+      <p>Une <strong>interruption</strong> suspend le programme, fait exécuter une routine du noyau, puis le reprend.</p>
       <table class="serre">
         <tr><th>Origine</th><th>Exemples</th><th>Ce qui se passe</th></tr>
         <tr><td><strong>Matérielle</strong></td><td>touche du clavier, horloge, carte réseau</td><td>le noyau traite l'événement puis reprend le programme, qui ne s'aperçoit de rien</td></tr>
         <tr><td><strong>Exception</strong> (causée par l'instruction)</td><td>division par zéro, accès à une adresse interdite</td><td>le noyau envoie un <strong>signal</strong> au programme, qui est tué par défaut</td></tr>
-        <tr><td><strong>Logicielle</strong> (demandée)</td><td><code>syscall</code>, <code>int 0x80</code></td><td>le noyau rend le service demandé</td></tr>
+        <tr><td><strong>Logicielle</strong> (demandée)</td><td><code>syscall</code></td><td>le noyau rend le service demandé</td></tr>
       </table>
       <div class="colonnes" style="margin-top: 14px;">
         <div class="encadre"><code>Segmentation fault</code> : signal SIGSEGV (n° 11), code de retour 128 + 11 = <strong>139</strong>.</div>
         <div class="encadre"><code>Floating point exception</code> : signal SIGFPE (n° 8) après une division par zéro, code <strong>136</strong>.</div>
       </div>
-      <p class="petit muet">L'interruption d'horloge permet au noyau de reprendre la main régulièrement pour partager le processeur entre les programmes.</p>
+      <p class="petit muet">💡 Le shell ajoute 128 au numéro du signal : on reconnaît ainsi un programme tué. <strong>Interruption d'horloge</strong> : toutes les millisecondes environ, un minuteur rend la main au noyau, qui peut passer à un autre programme.</p>
     </div>
   </section>
 
@@ -562,23 +561,23 @@ _start:
     mov rdx, 64                 ; au plus 64 octets
     syscall                     ; rax = nombre d'octets lus
 
-    mov rdx, rax                ; longueur lue
+    mov rdx, rax                ; longueur renvoyée par read
     mov rax, 1                  ; write
     mov rdi, 1
     mov rsi, buffer
     syscall
 
     mov rax, 60
-    xor rdi, rdi
+    mov rdi, 0
     syscall
 </code></pre>
         <div class="dense">
           <ul>
             <li><code>read</code> attend que l'utilisateur valide avec <kbd>Entrée</kbd></li>
             <li>Il renvoie dans <code>rax</code> le <strong>nombre d'octets lus</strong>, saut de ligne compris : <code>Cosmo</code> donne 6</li>
-            <li>Le texte n'est pas terminé par un zéro : seule la longueur renvoyée indique sa fin</li>
+            <li>Le texte n'est pas terminé par un zéro : seule la longueur renvoyée indique sa fin. <code>mov rdx, [buffer]</code> ne la donnerait pas : il lirait les 8 premiers caractères tapés</li>
+            <li>64 octets : une marge pour une ligne tapée, minuscule à l'échelle de la mémoire</li>
           </ul>
-          <div class="encadre marine"><code>rdx</code> limite la lecture à la taille du tampon. Avec une valeur plus grande que <code>resb</code>, la saisie déborderait sur la mémoire voisine.</div>
         </div>
       </div>
     </div>
@@ -614,7 +613,7 @@ _start:
           <tr><td><code>x/2xg $rsp</code></td><td>les 2 qwords au sommet de la pile</td></tr>
         </table>
       </div>
-      <p class="petit muet">Le <code>&amp;</code> demande l'adresse de l'étiquette, comme en C. <code>p/x $rsp</code> affiche l'adresse du sommet de pile.</p>
+      <p class="petit muet">💡 Tailles : <code>b</code> = <em>byte</em>, <code>h</code> = <em>halfword</em> (demi-mot), <code>w</code> = <em>word</em> (4 octets pour GDB, 2 pour NASM), <code>g</code> = <em>giant</em> (géant). Le <code>&amp;</code> demande l'adresse de l'étiquette, comme en C. <code>p/x $rsp</code> affiche l'adresse du sommet de pile.</p>
     </div>
   </section>
 
