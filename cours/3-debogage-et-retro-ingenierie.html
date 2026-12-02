@@ -220,18 +220,18 @@ main:
       <pre class="terminal compact" data-titre="Terminal"><code class="language-plaintext" data-trim>
 $ file pin
 pin: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, ...
-$ strings pin | grep -i acc
+$ strings -e S pin | grep -i acc
 Accès autorisé
 Accès refusé
-$ nm pin | grep " T "
+$ nm pin | grep " T main"
 0000000000401196 T main
 </code></pre>
       <ul class="dense">
-        <li><code>file</code> : un exécutable x86-64 <strong>lié dynamiquement</strong>. Il utilise la bibliothèque C du système (<code>printf</code>, <code>scanf</code>…)</li>
-        <li><code>strings</code> : les messages affichés trahissent le rôle du programme. Ici, un contrôle d'accès</li>
-        <li><code>nm</code> : la liste des <strong>symboles</strong> (noms de fonctions et de variables). <code>T</code> désigne une fonction du code</li>
+        <li><code>file</code> : un exécutable x86-64 <strong>lié dynamiquement</strong>, qui utilise la bibliothèque C (<code>printf</code>, <code>scanf</code>…)</li>
+        <li><code>strings</code> : les messages affichés trahissent le rôle du programme. Ici, un contrôle d'accès. <code>-e S</code> garde les lettres accentuées (sans elle : « s autoris »)</li>
+        <li><code>nm</code> : la liste des <strong>symboles</strong> (noms de fonctions et de variables). <code>T</code> désigne une fonction du code. Sans filtre, on voit aussi <code>_start</code>, <code>_init</code>…</li>
       </ul>
-      <p class="petit muet">💡 Un binaire peut être <strong>« strippé »</strong> (<code>strip</code>) : ses symboles sont supprimés et <code>nm</code> n'affiche plus rien. L'analyse reste possible, mais plus longue.</p>
+      <p class="petit muet">💡 Un binaire <strong>« strippé »</strong> (<code>strip</code>) n'a plus de symboles : <code>nm</code> n'affiche rien, l'analyse est plus longue.</p>
     </div>
   </section>
 
