@@ -156,23 +156,23 @@ main:
         <tr><td><code>}</code></td><td><code>pop rbp</code><br><code>ret</code></td><td><strong>Épilogue</strong> : on retrouve l'ancien <code>rbp</code>, puis on revient après le <code>call</code></td></tr>
         <tr><td><code>add_bonus(14)</code></td><td><code>mov edi, 14</code><br><code>call add_bonus</code></td><td>l'argument va dans <code>edi</code>, puis l'appel</td></tr>
       </table>
-      <p class="petit muet">💡 <code>DWORD PTR</code> : une case de 4 octets (un <code>int</code>). <code>-20[rbp]</code> s'écrit <code>[rbp - 20]</code> en NASM. Les emplacements −4 et −20 sont choisis par le compilateur : <code>bonus</code> occupe les 4 octets sous <code>rbp</code>.</p>
+      <p class="petit muet">💡 <code>DWORD PTR [x]</code> : « la case de 4 octets (un <code>int</code>) pointée par l'adresse <code>x</code> » (<em>pointer</em>), écrit <code>dword [x]</code> en NASM. <code>-20[rbp]</code> s'écrit <code>[rbp - 20]</code> en NASM. Les emplacements −4 et −20 sont choisis par le compilateur.</p>
     </div>
   </section>
 
   <section>
     <h2>Les astuces des compilateurs</h2>
     <div class="corps">
-      <p>Pour aller plus vite, les compilateurs remplacent les opérations coûteuses par des équivalents. Il faut savoir les reconnaître.</p>
+      <p>Pour aller plus vite, les compilateurs remplacent les opérations coûteuses par des équivalents à reconnaître.</p>
       <table class="serre">
         <tr><th>Code machine</th><th>Signification</th><th>Pourquoi</th></tr>
         <tr><td><code>xor eax, eax</code></td><td><code>eax = 0</code></td><td>plus courte <strong>en code machine</strong> : 2 octets contre 5 pour <code>mov eax, 0</code></td></tr>
         <tr><td><code>lea eax, [rdi + rdi*2]</code></td><td><code>eax = rdi + rdi × 2</code> = <code>rdi × 3</code></td><td><code>lea</code> calcule sans toucher aux indicateurs</td></tr>
         <tr><td><code>shl rax, 5</code> (<em>shift left</em>) puis <code>sub rax, rdx</code></td><td><code>rax = rdx × 32 − rdx</code> = <code>rdx × 31</code></td><td>un décalage est plus rapide qu'une multiplication</td></tr>
-        <tr><td><code>mul</code> par une grande constante puis <code>shr</code> (<em>shift right</em>)</td><td>une <strong>division</strong> par une constante</td><td><code>div</code> est très lente : on multiplie par l'inverse</td></tr>
+        <tr><td><code>mul</code> par une grande constante puis <code>shr</code> (<em>shift right</em> : décalage à droite, qui divise)</td><td>une <strong>division</strong> par une constante</td><td><code>div</code> est très lente : on multiplie par l'inverse</td></tr>
         <tr><td><code>test eax, eax</code> puis <code>je</code></td><td>« si <code>eax</code> vaut 0 »</td><td>2 octets de code machine contre 3 pour <code>cmp eax, 0</code></td></tr>
       </table>
-      <p class="petit muet">💡 Décaler les bits d'un rang vers la gauche multiplie par 2, comme ajouter un zéro à droite multiplie par 10 en décimal : 101 (5) devient 1010 (10). Cinq rangs multiplient par 2<sup>5</sup> = 32. <code>shr</code> décale vers la droite et divise par 2<sup>n</sup>.</p>
+      <p class="petit muet">💡 Décaler à gauche ajoute un zéro à droite : × 10 en décimal (5 → 50), × 2 en binaire (<code>101</code> = 5 → <code>1010</code> = 10). Cinq décalages : × 2 × 2 × 2 × 2 × 2 = × 32.</p>
     </div>
   </section>
 
