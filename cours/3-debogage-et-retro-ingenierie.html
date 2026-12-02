@@ -78,7 +78,7 @@
           <div class="encadre marine">
             Une vérification de mot de passe se termine presque toujours par un saut conditionnel. Il suffit de changer le résultat d'une comparaison (<code>set $rax</code>, ou l'indicateur ZF) pour passer de l'autre côté.
           </div>
-          <p class="petit">Conséquence : une protection qui s'exécute <strong>sur la machine de l'utilisateur</strong> peut toujours être contournée par cet utilisateur. Les vraies vérifications se font sur un serveur.</p>
+          <p class="petit">Conséquence : une protection qui s'exécute <strong>sur la machine de l'utilisateur</strong> peut toujours être contournée par cet utilisateur. Les vraies vérifications se font sur un serveur. Démonstration sur un code PIN un peu plus loin.</p>
           <p class="petit muet"><code>set $eflags |= 0x40</code> met ZF à 1 (ZF est le bit n° 6 de <code>eflags</code>).</p>
         </div>
       </div>
@@ -117,7 +117,7 @@ $ gcc -O0 -S -masm=intel bonus.c
           <p class="petit muet" style="margin: 0;">💡 <code>-S</code> s'arrête à l'assembleur (fichier <code>bonus.s</code>), <code>-masm=intel</code> choisit la syntaxe du cours, <code>-O0</code> désactive l'optimisation.</p>
         </div>
         <div>
-          <pre class="mini" data-titre="bonus.s (extrait)" data-extrait><code class="language-x86asm" data-trim>
+          <pre class="micro" data-titre="bonus.s (extrait)" data-extrait><code class="language-x86asm" data-trim>
 add_bonus:
     push    rbp
     mov     rbp, rsp
@@ -136,6 +136,7 @@ main:
     pop     rbp
     ret
 </code></pre>
+          <p class="petit muet" style="margin: 4px 0 0;">⚠️ Sur Mac, <code>gcc</code> est <code>clang</code> (ARM) : passez par le Codespace.</p>
         </div>
       </div>
     </div>
@@ -269,6 +270,45 @@ $ nm pin | grep " T main"
     </div>
     <aside class="notes">
       Les commentaires # "%d" et # "Accès autorisé" sont ajoutés par moi : objdump affiche seulement l'adresse (402010, 402013). On les retrouve avec x/s dans GDB.
+    </aside>
+  </section>
+
+  <section>
+    <h2>En direct : contourner le code PIN</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="terminal mini" data-titre="Terminal du Codespace"><code class="language-plaintext" data-trim>
+$ gdb -q ./pin
+Reading symbols from ./pin...
+(gdb) break *0x4011ef
+Breakpoint 1 at 0x4011ef: file pin.c, line 10.
+(gdb) run
+Starting program: /workspaces/2asse-nom-prenom/pin
+Code PIN : 1111
+
+Breakpoint 1, main () at pin.c:10
+10	    if (pin == 4242) {
+(gdb) p $eax
+$1 = 1111
+(gdb) set $eax = 0x1092
+(gdb) continue
+Continuing.
+Accès autorisé
+[Inferior 1 (process 2128) exited normally]
+</code></pre>
+        <div class="dense">
+          <ul>
+            <li><code>break *0x4011ef</code> : arrêt juste avant <code>cmp eax, 0x1092</code></li>
+            <li><code>p $eax</code> : on voit le code tapé, 1111, sur le point d'être comparé</li>
+            <li><code>set $eax = 0x1092</code> : on remplace la valeur par 4242 avant la comparaison</li>
+            <li><code>continue</code> : la comparaison réussit, « Accès autorisé » s'affiche avec un mauvais code</li>
+          </ul>
+          <div class="encadre marine">Le fichier <code>pin</code> n'a pas changé : seul le processus en cours a été modifié.</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      Démonstration en direct dans le Codespace (make pin dans demos/cours3). Variante : set $rip = 0x4011f6 juste avant le jne saute directement au message de réussite. Sortie obtenue dans l'image Docker du cours (GDB 15.1, comme le Codespace) ; les lignes « Thread debugging using libthread_db » affichées après run dans le Codespace ont été retirées.
     </aside>
   </section>
 
