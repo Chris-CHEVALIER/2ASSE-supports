@@ -58,3 +58,5 @@
 .reveal table tr td.cle { background: var(--ambre-clair); }
 .reveal tr.groupe th { background: var(--gris-clair); color: var(--marine); font-size: .9em; }
 .reveal tr.groupe th.cle { background: var(--ambre); }
+
+.reveal table.c-asm td code { white-space: nowrap; }

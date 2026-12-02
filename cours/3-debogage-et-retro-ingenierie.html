@@ -67,11 +67,10 @@
         <div>
           <p>GDB ne se contente pas d'observer : il peut <strong>changer l'état</strong> du processus.</p>
           <table class="serre">
-            <tr><th>Commande</th><th>Effet</th></tr>
-            <tr><td><code>set $rax = 1</code></td><td>change un registre</td></tr>
-            <tr><td><code>set $rip = 0x401268</code></td><td>saute ailleurs</td></tr>
-            <tr><td><code>set {char}0x404040 = 'A'</code></td><td>écrit un octet en mémoire</td></tr>
-            <tr><td><code>call (int)puts("Coucou")</code></td><td>appelle une fonction</td></tr>
+            <tr><th>Commande</th><th>Effet, sur le code PIN</th></tr>
+            <tr><td><code>set $eax = 0x1092</code></td><td>change un registre : le code tapé devient 4242 juste avant la comparaison</td></tr>
+            <tr><td><code>set $rip = 0x4011f6</code></td><td>saute ailleurs : directement au message « Accès autorisé »</td></tr>
+            <tr><td><code>set {int}($rbp - 0xc) = 4242</code></td><td>écrit en mémoire : la variable <code>pin</code> vaut 4242</td></tr>
           </table>
         </div>
         <div>
@@ -97,7 +96,7 @@
   <section>
     <h2>Ce que produit un compilateur</h2>
     <div class="corps">
-      <div class="colonnes">
+      <div class="colonnes" style="grid-template-columns: .8fr 1.2fr;">
         <div>
           <pre class="mini" data-titre="bonus.c" data-extrait><code class="language-c" data-trim>
 int add_bonus(int grade)
@@ -114,27 +113,27 @@ int main(void)
           <pre class="terminal mini" data-titre="Terminal" data-extrait><code class="language-plaintext" data-trim>
 $ gcc -O0 -S -masm=intel bonus.c
 </code></pre>
-          <p class="petit muet" style="margin: 0;">💡 <code>-S</code> s'arrête à l'assembleur (fichier <code>bonus.s</code>), <code>-masm=intel</code> choisit la syntaxe du cours, <code>-O0</code> désactive l'optimisation.</p>
+          <p class="petit muet" style="margin: 0;">💡 <code>-S</code> : s'arrêter à l'assembleur (<code>bonus.s</code>), <code>-masm=intel</code> : syntaxe du cours, <code>-O0</code> : sans optimisation.</p>
         </div>
         <div>
           <pre class="micro" data-titre="bonus.s (extrait)" data-extrait><code class="language-x86asm" data-trim>
 add_bonus:
-    push    rbp
-    mov     rbp, rsp
-    mov     DWORD PTR -20[rbp], edi
-    mov     DWORD PTR -4[rbp], 2
-    mov     edx, DWORD PTR -20[rbp]
-    mov     eax, DWORD PTR -4[rbp]
-    add     eax, edx
-    pop     rbp
-    ret
+    push    rbp                     ; prologue
+    mov     rbp, rsp                ; rbp : repère fixe
+    mov     DWORD PTR -20[rbp], edi ; grade -> pile
+    mov     DWORD PTR -4[rbp], 2    ; bonus = 2
+    mov     edx, DWORD PTR -20[rbp] ; edx = grade
+    mov     eax, DWORD PTR -4[rbp]  ; eax = bonus
+    add     eax, edx                ; eax = grade + bonus
+    pop     rbp                     ; épilogue
+    ret                             ; résultat dans eax
 main:
     push    rbp
     mov     rbp, rsp
-    mov     edi, 14
-    call    add_bonus
+    mov     edi, 14                 ; 1er argument : 14
+    call    add_bonus               ; eax = 16
     pop     rbp
-    ret
+    ret                             ; main renvoie 16
 </code></pre>
           <p class="petit muet" style="margin: 4px 0 0;">⚠️ Sur Mac, <code>gcc</code> est <code>clang</code> (ARM) : passez par le Codespace.</p>
         </div>
@@ -149,28 +148,16 @@ main:
   <section>
     <h2>Lire une fonction compilée</h2>
     <div class="corps">
-      <div class="colonnes">
-        <div>
-          <ul class="dense">
-            <li><strong>Prologue</strong> : <code>push rbp</code> puis <code>mov rbp, rsp</code>. <code>rbp</code> devient le repère fixe de la fonction</li>
-            <li><strong>Variables locales</strong> : sur la pile, sous <code>rbp</code>. Ici <code>bonus</code> est en <code>[rbp - 4]</code> et la copie de <code>grade</code> en <code>[rbp - 20]</code></li>
-            <li><strong>Épilogue</strong> : <code>pop rbp</code> (ou <code>leave</code>) puis <code>ret</code></li>
-            <li><code>DWORD PTR</code> : la taille de la case, comme <code>dword</code> en NASM. Un <code>int</code> fait 4 octets</li>
-          </ul>
-        </div>
-        <div>
-          <p><strong>Avec l'optimisation</strong> (<code>gcc -O2</code>) :</p>
-          <pre class="compact" data-titre="bonus.s optimisé (extrait)" data-extrait><code class="language-x86asm" data-trim>
-add_bonus:
-    lea     eax, 2[rdi]
-    ret
-main:
-    mov     eax, 16
-    ret
-</code></pre>
-          <p class="petit">Le compilateur a supprimé la variable, calculé <code>14 + 2</code> d'avance et même évité l'appel. Un binaire optimisé ressemble beaucoup moins à son code source.</p>
-        </div>
-      </div>
+      <table class="serre c-asm" style="font-size: .78em;">
+        <tr><th>En C</th><th>En assembleur</th><th>Ce qui se passe</th></tr>
+        <tr><td><code>add_bonus(…) {</code></td><td><code>push rbp</code><br><code>mov rbp, rsp</code></td><td><strong>Prologue</strong> : <code>rbp</code> devient le repère fixe de la fonction</td></tr>
+        <tr><td>le paramètre <code>grade</code></td><td><code>mov DWORD PTR -20[rbp], edi</code></td><td><code>grade</code> arrive dans <code>edi</code> (1<sup>er</sup> argument), rangé en <code>[rbp - 20]</code></td></tr>
+        <tr><td><code>int bonus = 2;</code></td><td><code>mov DWORD PTR -4[rbp], 2</code></td><td>la variable locale <code>bonus</code> est en <code>[rbp - 4]</code></td></tr>
+        <tr><td><code>return grade+bonus;</code></td><td><code>mov edx, DWORD PTR -20[rbp]</code><br><code>mov eax, DWORD PTR -4[rbp]</code><br><code>add eax, edx</code></td><td>le calcul se fait dans <code>eax</code>, le registre de la valeur de retour</td></tr>
+        <tr><td><code>}</code></td><td><code>pop rbp</code><br><code>ret</code></td><td><strong>Épilogue</strong> : on retrouve l'ancien <code>rbp</code>, puis on revient après le <code>call</code></td></tr>
+        <tr><td><code>add_bonus(14)</code></td><td><code>mov edi, 14</code><br><code>call add_bonus</code></td><td>l'argument va dans <code>edi</code>, puis l'appel</td></tr>
+      </table>
+      <p class="petit muet">💡 <code>DWORD PTR</code> : une case de 4 octets (un <code>int</code>). <code>-20[rbp]</code> s'écrit <code>[rbp - 20]</code> en NASM. Avec <code>gcc -O2</code>, <code>add_bonus</code> devient <code>lea eax, 2[rdi]</code> et <code>main</code> renvoie directement 16.</p>
     </div>
   </section>
 
@@ -270,6 +257,47 @@ $ nm pin | grep " T main"
     </div>
     <aside class="notes">
       Les commentaires # "%d" et # "Accès autorisé" sont ajoutés par moi : objdump affiche seulement l'adresse (402010, 402013). On les retrouve avec x/s dans GDB.
+    </aside>
+  </section>
+
+  <section>
+    <h2>En direct : suivre la comparaison pas à pas</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="terminal micro" data-titre="Terminal du Codespace"><code class="language-plaintext" data-trim>
+(gdb) break *0x4011ec
+Breakpoint 1 at 0x4011ec: file pin.c, line 10.
+(gdb) run
+Code PIN : 1111
+
+Breakpoint 1, main () at pin.c:10
+10	    if (pin == 4242) {
+(gdb) display/i $rip
+1: x/i $rip
+=> 0x4011ec &lt;main+86&gt;:	mov    eax,DWORD PTR [rbp-0xc]
+(gdb) ni
+1: x/i $rip
+=> 0x4011ef &lt;main+89&gt;:	cmp    eax,0x1092
+(gdb) ni
+1: x/i $rip
+=> 0x4011f4 &lt;main+94&gt;:	jne    0x40120c &lt;main+118&gt;
+(gdb) info registers eflags
+eflags         0x287               [ IOPL=0 IF SF PF CF ]
+(gdb) ni
+14	    puts("Accès refusé");
+</code></pre>
+        <div class="dense">
+          <ul>
+            <li><code>display/i $rip</code> réaffiche la prochaine instruction après chaque pas</li>
+            <li><code>ni</code> avance d'une instruction : on suit <code>mov</code>, <code>cmp</code> puis <code>jne</code></li>
+            <li>Après <code>cmp</code>, ZF est absent des indicateurs : 1111 ≠ 4242</li>
+            <li>Le <code>jne</code> saute donc vers la ligne 14, « Accès refusé »</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      Sortie obtenue dans l'image Docker du cours (GDB 15.1, comme le Codespace, syntaxe Intel du .gdbinit). Les lignes « Starting program » et « Thread debugging » ont été retirées.
     </aside>
   </section>
 
