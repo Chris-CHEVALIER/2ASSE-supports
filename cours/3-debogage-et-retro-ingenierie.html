@@ -397,11 +397,11 @@ int main(void)
           <p><strong>La pile de <code>greet</code></strong></p>
           <table class="indices" style="width: 100%;">
             <tr><th>Adresse</th><th>Contenu</th></tr>
-            <tr><td><code>rbp + 8</code></td><td><strong>adresse de retour</strong> vers <code>main</code></td></tr>
-            <tr><td><code>rbp</code></td><td><code>rbp</code> sauvegardé</td></tr>
-            <tr class="car"><td><code>rbp − 16</code></td><td><code>name</code> (16 octets)</td></tr>
+            <tr><td><code>rbp + 8</code></td><td><strong>adresse de retour</strong> vers <code>main</code>, empilée par <code>call</code></td></tr>
+            <tr><td><code>rbp</code></td><td>ancien <code>rbp</code> de <code>main</code>, empilé par le <code>push rbp</code> du prologue</td></tr>
+            <tr class="car"><td><code>rbp − 16</code></td><td><code>name</code> : 16 octets placés par le compilateur sous <code>rbp</code></td></tr>
           </table>
-          <p class="petit"><code>scanf</code> écrit vers les adresses <strong>hautes</strong>. Après 16 caractères, elle écrase le <code>rbp</code> sauvegardé, puis l'adresse de retour.</p>
+          <p class="petit"><code>scanf</code> remplit <code>name</code> vers les adresses <strong>hautes</strong> (les plus grands numéros, vers le haut du tableau). Après 16 caractères, elle écrase l'ancien <code>rbp</code>, puis l'adresse de retour.</p>
           <p class="ko">✗ Ne jamais lire une saisie sans limiter sa taille.</p>
         </div>
       </div>
@@ -441,14 +441,14 @@ Segmentation fault (core dumped)
       <table class="serre">
         <tr><th>Protection</th><th>Principe</th><th>Effet sur l'attaque</th></tr>
         <tr><td><strong>Canari de pile</strong></td><td>une valeur aléatoire placée avant l'adresse de retour, vérifiée avant <code>ret</code></td><td>le programme s'arrête : <code>*** stack smashing detected ***</code></td></tr>
-        <tr><td><strong>NX</strong> (pile non exécutable)</td><td>la pile et les données ne peuvent pas être exécutées</td><td>impossible d'exécuter du code injecté</td></tr>
-        <tr><td><strong>ASLR</strong></td><td>la pile, le tas et les bibliothèques changent d'adresse à chaque lancement</td><td>l'attaquant ne sait plus où sauter</td></tr>
-        <tr><td><strong>PIE</strong></td><td>le programme lui-même est chargé à une adresse aléatoire</td><td>même effet pour le code du programme</td></tr>
+        <tr><td><strong>NX</strong> (<em>No eXecute</em>)</td><td>la pile et les données ne peuvent pas être exécutées</td><td>impossible d'exécuter du code injecté</td></tr>
+        <tr><td><strong>ASLR</strong> (<em>Address Space Layout Randomization</em>)</td><td>la pile, le tas et les bibliothèques changent d'adresse à chaque lancement</td><td>l'attaquant ne sait plus où sauter</td></tr>
+        <tr><td><strong>PIE</strong> (<em>Position Independent Executable</em>)</td><td>le programme lui-même est chargé à une adresse aléatoire</td><td>même effet pour le code du programme</td></tr>
       </table>
       <div class="encadre marine" style="margin-top: 14px;">
-        Ces protections compliquent l'attaque sans corriger le bogue. La vraie solution : limiter les saisies (<code>scanf("%15s", name)</code>, <code>fgets</code>) ou utiliser un langage qui vérifie les bornes (Rust, Python…).
+        Ces protections compliquent l'attaque sans corriger le bogue. La vraie solution : limiter la taille des saisies ou utiliser un langage qui vérifie les bornes (Rust, Python…).
       </div>
-      <p class="petit muet">Pour simplifier, les crackmes et démonstrations du module sont compilés sans PIE et GDB désactive l'ASLR : les adresses sont toujours les mêmes.</p>
+      <p class="petit muet">💡 GDB, lui, connaît toujours les vraies adresses puisqu'il lance le programme. Ces protections gênent l'attaquant qui vise un programme en cours d'exécution ailleurs. Pour simplifier, nos démos sont compilées sans PIE et GDB désactive l'ASLR.</p>
     </div>
     <aside class="notes">
       Démonstration : overflow-protected (compilé avec -fstack-protector-all) affiche « stack smashing detected » et renvoie 134 (SIGABRT).
