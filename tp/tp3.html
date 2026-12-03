@@ -64,6 +64,7 @@
       <tr><td><code>objdump -d -M intel --no-show-raw-insn crackme1 | less</code></td><td>le code désassemblé (<kbd>/</kbd> pour chercher, <kbd>q</kbd> pour quitter)</td></tr>
       <tr><td><code>gdb -q ./crackme1</code></td><td>l'analyse dynamique : <code>break</code>, <code>run</code>, <code>ni</code>, <code>finish</code>, <code>x</code>, <code>info registers</code></td></tr>
     </table>
+    <p class="muet" style="font-size: 14px;">Si <code>file</code> répond <code>command not found</code>, installez-la dans le terminal du Codespace : <code>sudo apt-get install -y file</code>.</p>
     <p class="muet" style="font-size: 14px;">Ces programmes sont écrits en C et compilés avec <code>gcc</code>. Vous y verrez des appels à des fonctions de la bibliothèque C, comme <code>strcmp@plt</code> (comparer deux chaînes) ou <code>strlen@plt</code> (longueur d'une chaîne). Le suffixe <code>@plt</code> signale une fonction d'une bibliothèque partagée.</p>
   </section>
 
