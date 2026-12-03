@@ -64,6 +64,18 @@
       <tr><td><code>objdump -d -M intel --no-show-raw-insn crackme1 | less</code></td><td>le code désassemblé (<kbd>/</kbd> pour chercher, <kbd>q</kbd> pour quitter)</td></tr>
       <tr><td><code>gdb -q ./crackme1</code></td><td>l'analyse dynamique : <code>break</code>, <code>run</code>, <code>ni</code>, <code>finish</code>, <code>x</code>, <code>info registers</code></td></tr>
     </table>
+    <details>
+      <summary>Se déplacer dans <code>less</code></summary>
+      <table class="compact">
+        <tr><th>Touche</th><th>Effet</th></tr>
+        <tr><td><kbd>q</kbd></td><td>quitter et revenir au terminal</td></tr>
+        <tr><td><kbd>Espace</kbd> / <kbd>b</kbd></td><td>page suivante / page précédente</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>ligne par ligne</td></tr>
+        <tr><td><kbd>/</kbd><code>check</code> puis <kbd>Entrée</kbd></td><td>chercher « check » ; <kbd>n</kbd> pour l'occurrence suivante</td></tr>
+        <tr><td><kbd>g</kbd> / <kbd>G</kbd></td><td>aller au début / à la fin</td></tr>
+      </table>
+      <p class="muet" style="font-size: 14px;">Si le terminal semble bloqué dans un programme, <kbd>Ctrl</kbd> + <kbd>C</kbd> l'interrompt.</p>
+    </details>
     <p class="muet" style="font-size: 14px;">Si <code>file</code> répond <code>command not found</code>, installez-la dans le terminal du Codespace : <code>sudo apt-get update && sudo apt-get install -y file</code>.</p>
     <p class="muet" style="font-size: 14px;">Ces programmes sont écrits en C et compilés avec <code>gcc</code>. Vous y verrez des appels à des fonctions de la bibliothèque C, comme <code>strcmp@plt</code> (comparer deux chaînes) ou <code>strlen@plt</code> (longueur d'une chaîne). Le suffixe <code>@plt</code> signale une fonction d'une bibliothèque partagée.</p>
   </section>
