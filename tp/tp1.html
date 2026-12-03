@@ -304,10 +304,11 @@
       <tr><td>4</td><td><code>3 − 5</code></td></tr>
     </table>
     <p>Pour chaque calcul, chargez la première valeur dans <code>al</code>, puis ajoutez ou soustrayez la seconde. Marquez chaque calcul d'un commentaire (<code>; calcul 1</code>…) pour vous y retrouver dans GDB.</p>
-    <p>Exécutez-le pas à pas dans GDB. Après chaque calcul, affichez <code>al</code> avec <code>p $al</code> et les indicateurs avec <code>info registers eflags</code>.
+    <p>Exécutez-le pas à pas dans GDB. Après chaque calcul, affichez <code>al</code> en non signé avec <code>p/u $al</code> et les indicateurs avec <code>info registers eflags</code>.
+      « Après » signifie que GDB affiche déjà l'instruction <strong>suivante</strong> : la ligne affichée est celle qui va s'exécuter.
       GDB affiche entre crochets la liste des indicateurs qui valent 1, par exemple <code>[ CF ZF IF ]</code>.</p>
     <p class="muet" style="font-size: 14px;">GDB affiche aussi PF (parité), AF (retenue auxiliaire) et IF (interruptions autorisées). Ignorez-les.
-      <code>p $al</code> affiche <code>al</code> en signé : <code>-56</code> correspond au même octet que <code>200</code>. Utilisez <code>p/u $al</code> pour l'afficher en non signé.</p>
+      Sans <code>/u</code>, <code>p $al</code> affiche <code>al</code> en signé : <code>-56</code> correspond au même octet que <code>200</code>.</p>
 
     <h3>Questions</h3>
     <p><strong>Q7.</strong> Complétez le tableau de <code>answers.md</code> : la valeur de <code>al</code> en décimal non signé et les indicateurs ZF, SF, CF et OF après chaque calcul.</p>
