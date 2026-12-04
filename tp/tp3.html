@@ -213,7 +213,11 @@
     <h2><span class="num">+</span> Pour aller plus loin</h2>
 
     <h3>Le dépassement de tampon du cours</h3>
-    <p>Téléchargez <a href="../demos/overflow.c" target="_blank"><code>overflow.c</code></a> (le programme du cours) dans <code>tp3/</code>, compilez-le avec <code>gcc -O0 -no-pie -fno-stack-protector -g overflow.c -o overflow</code>, puis :</p>
+    <p>Récupérez <a href="https://chris-chevalier.github.io/2ASSE-supports/demos/overflow.c" target="_blank"><code>overflow.c</code></a> (le programme du cours) dans <code>tp3/</code>. Le plus simple est de taper ces deux commandes dans le terminal du Codespace :</p>
+    <pre style="font-size: 13px;"><code>cd tp3
+curl -O https://chris-chevalier.github.io/2ASSE-supports/demos/overflow.c</code></pre>
+    <p class="muet" style="font-size: 14px;"><code>curl</code> télécharge le fichier situé à cette adresse. L'option <code>-O</code> l'enregistre sous son nom d'origine.</p>
+    <p>Compilez-le avec <code>gcc -O0 -no-pie -fno-stack-protector -g overflow.c -o overflow</code>, puis :</p>
     <ol>
       <li>trouvez le nombre exact de caractères qui fait planter le programme ;</li>
       <li>dans GDB, au moment du plantage, affichez la fausse adresse de retour avec <code>x/xg $rsp</code> ;</li>
